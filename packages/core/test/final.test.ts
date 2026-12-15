@@ -1290,4 +1290,34 @@ describe('final states', () => {
 
     expect(actorRef.getSnapshot().output).toBe(null);
   });
+
+  it('does not take an eventless transition declared on a final state', () => {
+    const entries: string[] = [];
+    const machine = createMachine({
+      initial: 'p',
+      states: {
+        p: {
+          initial: 'a',
+          states: {
+            a: {
+              entry: () => {
+                entries.push('a');
+              },
+              on: { GO: { target: 'b' } }
+            },
+            b: { type: 'final', always: { target: 'a' } }
+          },
+          onDone: { target: 'q' }
+        },
+        q: {}
+      }
+    });
+
+    const actorRef = createActor(machine).start();
+    entries.length = 0;
+    actorRef.send({ type: 'GO' });
+
+    expect(actorRef.getSnapshot().value).toBe('q');
+    expect(entries).toEqual([]);
+  });
 });
