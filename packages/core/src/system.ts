@@ -39,6 +39,19 @@ import {
   runStep
 } from './runtimeHelpers.ts';
 
+/** `Array.prototype.findLast`, for consumers whose `lib` predates ES2023. */
+function findLastMatch<T>(
+  items: readonly T[],
+  predicate: (item: T) => boolean
+): T | undefined {
+  for (let i = items.length - 1; i >= 0; i--) {
+    if (predicate(items[i])) {
+      return items[i];
+    }
+  }
+  return undefined;
+}
+
 interface ScheduledTimer {
   key: TimerKey;
   scheduledAt: number;
@@ -903,7 +916,8 @@ class RuntimeSystem<T extends ActorSystemInfo> implements ActorSystem<T> {
 
   public _unregister(actor: AnyActor): void {
     if (this.registryUpdates) {
-      const previousUpdate = this.registryUpdates.findLast(
+      const previousUpdate = findLastMatch(
+        this.registryUpdates,
         (update) => update.actor === actor
       );
       let key = this._reverseKeyedActors?.get(actor);
@@ -940,9 +954,9 @@ class RuntimeSystem<T extends ActorSystemInfo> implements ActorSystem<T> {
   }
 
   private getRegistryActor(key: keyof T['actors']): AnyActor | undefined {
-    const update = this.registryUpdates?.findLast(
-      (candidate) => candidate.key === key
-    );
+    const update =
+      this.registryUpdates &&
+      findLastMatch(this.registryUpdates, (candidate) => candidate.key === key);
     if (!update) {
       return this._keyedActors?.get(key);
     }

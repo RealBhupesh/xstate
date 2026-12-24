@@ -5,6 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
+  '@statelyai/test>xstate': workspace:*
   stylus: 0.64.0
   esbuild@>=0.28.0 <0.28.1: 0.28.1
   '@babel/core@>=7.0.0 <7.29.1': 7.29.7
@@ -11529,10 +11530,6 @@ packages:
   xstate@5.33.3:
     resolution: {integrity: sha512-AnDRjS/GyKHmbA1PyhVCYBqYsA7EGe3KGgeD0ht3NFsXzoz7leX/HQDFX9QlHFJ/ltLHPsgChJYwPzRvB/0b4g==, tarball: https://registry.npmjs.org/xstate/-/xstate-5.33.3.tgz}
 
-  xstate@6.0.0-beta.14:
-    resolution: {integrity: sha512-HrnIZ9nrvwQDJsWwIg3sZ7Twu3keNvVTk3Jnz4mYlpsB1ATkiyc5H+XBcg04+M+kwK7u1ZGCrE64iF2eOvHw1g==}
-    hasBin: true
-
   xtend@4.0.2:
     resolution: {integrity: sha512-LKYU1iAXJXUgAXn9URjiu+MWhyUXHsvfp7mcuYm9dSUKK0/CjtrUwFAxD82/mCWbtLsGjFIad0wIsod4zrTAEQ==, tarball: https://registry.npmjs.org/xtend/-/xtend-4.0.2.tgz}
     engines: {node: '>=0.4'}
@@ -14761,7 +14758,7 @@ snapshots:
 
   '@statelyai/test@2.0.0-beta.9(effect@4.2.1)(fast-check@4.10.2)(vitest@3.2.7(@types/debug@4.1.13)(@types/node@25.2.1)(happy-dom@20.14.5)(jiti@2.7.0)(jsdom@26.1.0)(lightningcss@1.33.0)(sass@1.97.3)(terser@5.49.0)(tsx@4.23.13)(yaml@2.9.0))(zod@4.4.3)':
     dependencies:
-      xstate: 6.0.0-beta.14
+      xstate: link:packages/core
     optionalDependencies:
       effect: 4.2.1
       fast-check: 4.10.2
@@ -19669,8 +19666,6 @@ snapshots:
   xstate@5.32.6: {}
 
   xstate@5.33.3: {}
-
-  xstate@6.0.0-beta.14: {}
 
   xtend@4.0.2: {}
 
