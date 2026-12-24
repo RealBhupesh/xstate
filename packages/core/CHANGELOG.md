@@ -1,5 +1,11 @@
 # xstate
 
+## 6.0.0-beta.16
+
+### Patch Changes
+
+- 1824e8b: Removed the use of `Array.prototype.findLast`, so actor systems no longer require an ES2023 runtime or `lib` setting.
+
 ## 6.0.0-beta.15
 
 ### Patch Changes
