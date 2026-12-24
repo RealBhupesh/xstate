@@ -7,7 +7,10 @@ import {
   StoreLogic,
   StoreSnapshot
 } from './types.ts';
-import { assertNoInternalEventTypeCollisions } from './store.ts';
+import {
+  assertNoInternalEventTypeCollisions,
+  INITIAL_CONTEXT
+} from './store.ts';
 
 /**
  * Storage interface compatible with `localStorage`, `sessionStorage`, and async
@@ -118,7 +121,6 @@ export type PersistOptions<
 
 // Internal helpers
 const PERSIST_INTERNALS: unique symbol = Symbol.for('xstate-store-persist');
-const PERSIST_REVISION: unique symbol = Symbol('xstate-store-persist-revision');
 const PERSIST_HISTORY_VERSION: unique symbol = Symbol(
   'xstate-store-persist-history-version'
 );
@@ -131,6 +133,11 @@ interface PersistInternals<TContext, TEvent extends EventObject = EventObject> {
   pendingCheckpoint: unknown;
   flushTimeoutId: ReturnType<typeof setTimeout> | null;
   pendingWrite: Promise<void> | null;
+  /**
+   * Orders transitions. Counted here rather than in snapshots, because undo can
+   * restore an older snapshot and stores extended from this one start over.
+   */
+  lastRevision: number;
   lastScheduledRevision: number;
   /** Incremented by `clearStorage`; committed snapshots track their history. */
   historyVersion: number;
@@ -281,6 +288,7 @@ function createInternals<TContext, TEvent extends EventObject>(
     pendingCheckpoint: null,
     flushTimeoutId: null,
     pendingWrite: null,
+    lastRevision: 0,
     lastScheduledRevision: 0,
     historyVersion: 0,
     flush: () => {
@@ -369,6 +377,7 @@ function persistSnapshotFromLogic<
       const raw = readInitialState(internals);
       const restored = raw == null ? undefined : restoreContext(raw, base);
       return {
+        [INITIAL_CONTEXT]: base.context,
         ...base,
         ...restored,
         _persist: { hydrated: raw !== undefined },
@@ -394,12 +403,11 @@ function persistSnapshotFromLogic<
       // Delegate to wrapped logic
       const [nextSnapshot, effects] = logic.transition(snapshot, event);
 
-      const revision = (snapshot[PERSIST_REVISION] ?? 0) + 1;
+      const revision = ++internals.lastRevision;
 
       // Preserve _persist metadata
       const snapshotWithMeta = {
         ...nextSnapshot,
-        [PERSIST_REVISION]: revision,
         _persist: snapshot._persist ?? { hydrated: false },
         [PERSIST_INTERNALS]: internals
       };
@@ -486,6 +494,7 @@ function persistEventFromLogic<
       const raw = readInitialState(internals);
       const restored = raw == null ? undefined : restoreEvents(raw, base);
       return {
+        [INITIAL_CONTEXT]: base.context,
         ...(restored ?? base),
         _persistEvents: restored?._persistEvents ?? [],
         _persistCheckpoint: restored?._persistCheckpoint ?? null,
@@ -512,7 +521,7 @@ function persistEventFromLogic<
         return [
           {
             ...restored,
-            [PERSIST_REVISION]: snapshot[PERSIST_REVISION],
+            [INITIAL_CONTEXT]: snapshot[INITIAL_CONTEXT],
             [PERSIST_HISTORY_VERSION]: snapshot[PERSIST_HISTORY_VERSION],
             _persist,
             [PERSIST_INTERNALS]: internals
@@ -536,7 +545,7 @@ function persistEventFromLogic<
         prevCheckpoint = snapshot.context;
       }
 
-      const revision = (snapshot[PERSIST_REVISION] ?? 0) + 1;
+      const revision = ++internals.lastRevision;
       const persistMeta = snapshot._persist ?? { hydrated: false };
 
       // Don't write to storage until hydrated
@@ -544,7 +553,6 @@ function persistEventFromLogic<
         return [
           {
             ...nextSnapshot,
-            [PERSIST_REVISION]: revision,
             [PERSIST_HISTORY_VERSION]: snapshotHistoryVersion,
             _persistEvents: prevEvents,
             _persistCheckpoint: prevCheckpoint,
@@ -572,7 +580,6 @@ function persistEventFromLogic<
 
       const snapshotWithEvents = {
         ...nextSnapshot,
-        [PERSIST_REVISION]: revision,
         [PERSIST_HISTORY_VERSION]: historyVersion,
         _persistEvents: nextEvents,
         _persistCheckpoint: nextCheckpoint,
@@ -764,19 +771,6 @@ export function createJSONStorage(
   };
 }
 
-/**
- * Removes persisted data from storage for a store that uses the `persist`
- * extension, without resetting its live context. With the event strategy,
- * the next hydrated event starts a new history from the current context.
- *
- * @example
- *
- * ```ts
- * import { clearStorage } from '@xstate/store/persist';
- *
- * clearStorage(store);
- * ```
- */
 function getPersistInternals(
   store: { getSnapshot: () => any },
   fnName: string
@@ -790,6 +784,19 @@ function getPersistInternals(
   return internals;
 }
 
+/**
+ * Removes persisted data from storage for a store that uses the `persist`
+ * extension, without resetting its live context. With the event strategy,
+ * the next hydrated event starts a new history from the current context.
+ *
+ * @example
+ *
+ * ```ts
+ * import { clearStorage } from '@xstate/store/persist';
+ *
+ * clearStorage(store);
+ * ```
+ */
 export function clearStorage(store: {
   getSnapshot: () => any;
 }): void | Promise<void> {

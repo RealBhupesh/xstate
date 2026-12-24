@@ -153,6 +153,11 @@ const undoableDonutStore = donutStore
   .with(persist({ name: 'undoable-donuts' }));
 ```
 
+The same applies to `reset`: apply `persist` last when the reset itself should
+be saved. In either order, `reset` restores the initial context rather than the
+saved one, and undo history starts from the restored context, so undoing every
+edit made after a reload returns to the saved state.
+
 ## Atom updates and subscriptions
 
 <!-- writable updater tracking and subscriber errors from src/atom.ts -->

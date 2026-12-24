@@ -7,7 +7,7 @@ import {
   StoreLogic,
   StoreSnapshot
 } from './types.ts';
-import { appendInternalEventTypes } from './store.ts';
+import { appendInternalEventTypes, INITIAL_CONTEXT } from './store.ts';
 
 interface ResetOptions<TContext extends StoreContext> {
   /**
@@ -33,10 +33,14 @@ function resetFromLogic<
     getInitialSnapshot: () => logic.getInitialSnapshot(),
     transition: (snapshot, event) => {
       if (event.type === 'reset') {
-        const initialSnapshot = logic.getInitialSnapshot();
+        // The initial snapshot of a persisted store holds the restored context,
+        // so prefer the context recorded before hydration.
+        const initialContext: TContext =
+          (snapshot as any)[INITIAL_CONTEXT] ??
+          logic.getInitialSnapshot().context;
         const resetContext = options?.to
-          ? options.to(initialSnapshot.context, snapshot.context)
-          : initialSnapshot.context;
+          ? options.to(initialContext, snapshot.context)
+          : initialContext;
 
         return [{ ...snapshot, context: resetContext }, []];
       }

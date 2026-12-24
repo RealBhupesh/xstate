@@ -35,6 +35,14 @@ import {
 import type { StandardSchemaV1 } from './schema.ts';
 import { isStoreValidationError } from './validationError.ts';
 
+/**
+ * Snapshot key under which `persist` records the context from before hydration,
+ * so that `reset` can tell the initial context from the restored one.
+ */
+export const INITIAL_CONTEXT: unique symbol = Symbol(
+  'xstate-store-initial-context'
+);
+
 const UNSUPPORTED_ASYNC_TRANSITION_ERROR = 'Async transition unsupported here';
 
 function isPromiseLike<T>(value: T | PromiseLike<T>): value is PromiseLike<T> {

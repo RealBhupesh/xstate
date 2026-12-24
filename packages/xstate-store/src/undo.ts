@@ -79,6 +79,14 @@ type UndoRedoStrategyOptions<
       strategy: 'snapshot';
     } & UndoRedoSnapshotOptions<TContext, TEvent, TEmitted, TEventPayloadMap>);
 
+/**
+ * Snapshot key for the snapshot that preceded the oldest recorded event. The
+ * event strategy replays from it, because the context may have been restored
+ * from storage since the store was created. Set only while there are events, so
+ * these snapshots never form a chain.
+ */
+const HISTORY_BASE: unique symbol = Symbol('xstate-store-undo-history-base');
+
 function pickSnapshot(snapshot: any): any {
   return {
     status: snapshot.status,
@@ -275,12 +283,21 @@ function undoRedoFromLogic<
           events[events.length - 1]?.transactionId === transactionId
         );
 
-        let state = logic.getInitialSnapshot();
+        const base = snapshot[HISTORY_BASE] ?? logic.getInitialSnapshot();
+        let state = base;
         for (let i = 0; i < events.length; i++) {
           state = logic.transition(state, events[i].event)[0];
         }
 
-        return [{ ...state, events, undoStack }, []];
+        return [
+          {
+            ...state,
+            events,
+            undoStack,
+            ...(events.length && { [HISTORY_BASE]: base })
+          },
+          []
+        ];
       }
 
       if (event.type === 'redo') {
@@ -288,6 +305,7 @@ function undoRedoFromLogic<
           return [snapshot, []];
         }
 
+        const base = snapshot.events.length ? snapshot[HISTORY_BASE] : snapshot;
         const events = snapshot.events.slice();
         const undoStack = snapshot.undoStack.slice();
 
@@ -305,7 +323,10 @@ function undoRedoFromLogic<
           undoStack[undoStack.length - 1]?.transactionId === transactionId
         );
 
-        return [{ ...state, events, undoStack }, allEffects];
+        return [
+          { ...state, events, undoStack, [HISTORY_BASE]: base },
+          allEffects
+        ];
       }
 
       const [state, effects] = logic.transition(snapshot, event);
@@ -320,7 +341,19 @@ function undoRedoFromLogic<
           });
 
       const undoStack = isEventSkipped ? snapshot.undoStack : [];
-      return [{ ...state, events, undoStack }, effects];
+      return [
+        {
+          ...state,
+          events,
+          undoStack,
+          ...(events.length && {
+            [HISTORY_BASE]: snapshot.events.length
+              ? snapshot[HISTORY_BASE]
+              : snapshot
+          })
+        },
+        effects
+      ];
     }
   };
   return enhancedLogic;
