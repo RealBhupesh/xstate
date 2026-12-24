@@ -81,6 +81,19 @@ await rehydrateStore(persistedStore);
 isHydrated(persistedStore); // true
 ```
 
+## Combining with undo and reset
+
+Apply `persist` last. Extensions applied after it still work, but their `undo`, `redo` and `reset` events do not write to storage themselves:
+
+```ts
+import { persist } from '@xstate/store/persist';
+import { reset } from '@xstate/store/reset';
+
+const cartStore = store.with(reset()).with(persist({ name: 'cart' }));
+```
+
+`reset` returns to the store's initial context, not the saved one. Undo history starts from the restored context.
+
 ## Sync across tabs
 
 Wrap the storage with `createBroadcastStorage(storage)` to announce each write on a `BroadcastChannel`, then call `subscribeToBroadcastStorage(store)` in every tab. When another tab writes the same key, the store rehydrates from storage:

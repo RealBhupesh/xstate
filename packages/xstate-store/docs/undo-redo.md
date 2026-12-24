@@ -40,6 +40,8 @@ const historyStore = store.with(
 
 Use transactions to group several text edits into one undo step. Skip events such as cursor movement, presence and analytics. A skipped event still runs, but it leaves the redo history intact.
 
+With [persistence](./persistence.md), apply `persist` after `undoRedo` so that undo and redo are saved too. History starts from the restored context: undoing every edit made after a reload returns to the saved state, not to the store's initial context.
+
 Undo and redo fit document editors and drawing tools. They usually should not reverse network responses or another user's changes.
 
 ## TypeScript
